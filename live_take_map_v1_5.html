@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Live Take Map V1.5</title><style>
+
+:root{font-family:system-ui,-apple-system,sans-serif;color:#eaf0f7;background:#10151d}*{box-sizing:border-box}body{margin:0;padding:20px}main{max-width:1100px;margin:auto}header,.panel{background:#1b2430;border:1px solid #354255;border-radius:14px;padding:16px;margin-bottom:14px}header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}h1{font-size:21px;margin:0}h2{font-size:16px;margin:0 0 10px}small,.muted{color:#a9b6c8}input,select,button{font:inherit}input{background:#111a25;border:1px solid #536174;color:#fff;padding:9px;border-radius:8px;min-width:0}input[type=number]{width:76px}input[type=text]{width:100%}button{border:1px solid #536174;background:#2a3748;color:white;border-radius:8px;padding:9px 12px;cursor:pointer}button:hover{filter:brightness(1.2)}button.primary{background:#3764b6;border-color:#5988db}button.active{outline:2px solid #eaf0f7}button:focus-visible,input:focus-visible{outline:2px solid #80baff}label{display:flex;flex-direction:column;gap:5px;font-size:12px;color:#bac8d8}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px}.toolbar{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.rating{min-width:42px;font-weight:700}.r1{background-color:#974b52!important}.r2{background-color:#a57a2d!important}.r3{background-color:#27734f!important}.gridWrap{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.grid{min-width:0;width:100%}.lane{display:grid;grid-template-columns:82px 70px minmax(0,1fr);gap:8px;align-items:stretch;margin:7px 0}.lanehead{display:flex;align-items:center;font-size:13px;font-weight:650}.overall{height:47px}.sections{display:flex;min-width:0;position:relative;height:47px;gap:0}.segment{height:100%;min-width:0;padding:0 1px;display:flex;align-items:center;justify-content:center;position:relative;border:1px solid #536174;background:#293544;color:white;border-radius:5px;cursor:pointer;font-weight:650;touch-action:manipulation}.segment.manual{box-shadow:inset 0 0 0 2px #d6e2f3}.segment .dot{position:absolute;top:3px;right:4px;font-size:9px;color:#f3f6fa}.ruler{height:35px;display:flex;position:relative;border-bottom:1px solid #62728a}.bar{flex:1;min-width:0;text-align:center;border-left:1px solid #4a596e;color:#b8c8da;font-size:11px;padding-top:9px}.boundary{position:absolute;top:0;bottom:0;width:12px;transform:translateX(-50%);cursor:ew-resize;z-index:5;touch-action:none}.boundary:after{content:"";display:block;margin:auto;width:3px;height:100%;background:#8ac6fa}.boundary:hover:after{background:#fff;width:5px}.note{font-size:12px;color:#aebdd0;line-height:1.6}.best{outline:2px solid #f4da83;outline-offset:-2px}.hidden{display:none!important}.footer{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.status{font-size:12px;color:#a6d7b8}#files{display:none}@media(max-width:650px){body{padding:9px}.panel,header{padding:11px}.lane{grid-template-columns:64px 55px minmax(0,1fr);gap:5px}.grid{min-width:0}.rating{min-width:38px}}
+@media (max-width:950px) and (orientation:landscape){body{padding:5px}main{max-width:none}header,.panel{padding:8px;margin-bottom:7px;border-radius:9px}header h1{font-size:16px}.controls{gap:6px}.controls label{font-size:11px}.note{font-size:10px;margin:5px 0}.lane{grid-template-columns:56px 49px minmax(0,1fr);gap:3px;margin:3px 0}.lanehead{font-size:11px}.sections,.overall{height:42px}.segment{font-size:14px}.bar{font-size:9px}.ruler{height:27px}.toolbar{gap:4px}button{padding:7px 9px}.rating{min-width:39px}input{padding:6px}input[type=number]{width:55px}.gridWrap{overflow-x:auto}}
+@media (max-width:430px) and (orientation:portrait){.lane{grid-template-columns:55px 46px minmax(0,1fr);gap:3px}.lanehead{font-size:11px}.sections,.overall{height:42px}.segment{font-size:12px}.bar{font-size:9px}.panel{padding:8px}}
+select#clearTarget{padding:9px 12px;border-radius:8px;background:var(--panel,#252a35);color:inherit;border:1px solid #777;min-width:112px}select#clearTarget option{color:#111;background:#fff}.sr-label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+/* Keep the original quality palette; layer texture and letter are independent. */
+:root{color-scheme:dark;--tile:#263648;--focus:#a5c9fb}
+button{touch-action:manipulation}
+button:focus-visible,select:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.panel{padding:14px}
+#mapPanel{padding-top:10px}
+#mapTitle{margin:0;font-size:17px}
+.panel-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.mode-tabs{display:flex;gap:4px;flex-wrap:nowrap}
+.mode-tabs button{font-weight:650;min-width:76px}
+.mode-tabs button[aria-pressed=true]{background:#456499;border-color:#94b6ed}
+.layer-toolbar{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:5px;margin:6px 0}
+.layer-select{display:flex;align-items:center;justify-content:center;flex-direction:column;position:relative;overflow:hidden;padding:7px 2px;min-height:44px;background:#293b51;border:1px solid #63758d;isolation:isolate}
+.layer-select strong,.layer-select small{position:relative;z-index:1;background:#172333dd;border-radius:4px;padding:1px 3px;color:#fff;line-height:1.05}
+.layer-select small{font-size:10px;margin-top:3px;font-variant-numeric:tabular-nums}
+.layer-select.complete small{background:#16643f;color:white}
+.layer-select[aria-pressed=true]{outline:2px solid #a5c9fb;outline-offset:1px;border-color:#fff}
+.pattern{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:0;opacity:.86;--light:rgba(255,255,255,.35);--dark:rgba(0,0,0,.26)}
+.pattern[data-pattern=A]{background:repeating-linear-gradient(135deg,transparent 0 7px,var(--light) 7px 11px,transparent 11px 15px)}
+.pattern[data-pattern=B]{background-image:radial-gradient(circle,var(--light) 0 2.5px,transparent 3px);background-size:12px 12px}
+.pattern[data-pattern=C]{background:conic-gradient(var(--light) 25%,transparent 0 50%,var(--light) 0 75%,transparent 0);background-size:16px 16px}
+.pattern[data-pattern=D]{background:repeating-linear-gradient(0deg,transparent 0 7px,var(--light) 7px 11px)}
+.pattern[data-pattern=E]{background:repeating-linear-gradient(45deg,transparent 0 10px,var(--light) 10px 12px,transparent 12px 20px),repeating-linear-gradient(-45deg,transparent 0 10px,var(--light) 10px 12px,transparent 12px 20px)}
+.pattern[data-pattern=F]{box-shadow:inset 0 0 0 4px var(--light),inset 0 0 0 7px var(--dark)}
+.pattern[data-pattern=G]{background:repeating-linear-gradient(90deg,transparent 0 7px,var(--light) 7px 11px)}
+.pattern[data-pattern=H]{background:repeating-linear-gradient(0deg,transparent 0 11px,var(--light) 11px 13px),repeating-linear-gradient(90deg,transparent 0 11px,var(--light) 11px 13px)}
+.pattern[data-pattern=I]{background:radial-gradient(circle,transparent 0 3px,var(--light) 3px 4.5px,transparent 5px);background-size:16px 16px}
+.pattern[data-pattern=J]{background:repeating-linear-gradient(45deg,transparent 0 4px,var(--light) 4px 6px,transparent 6px 9px,var(--light) 9px 11px,transparent 11px 19px)}
+.pattern[data-pattern=K]{background:linear-gradient(90deg,transparent 39%,var(--light) 39% 61%,transparent 61%) center/16px 8px repeat,linear-gradient(0deg,transparent 39%,var(--light) 39% 61%,transparent 61%) center/8px 16px repeat}
+.pattern[data-pattern=L]{background:radial-gradient(ellipse at center,var(--light) 0 2px,transparent 2.5px) 0 0/10px 18px,radial-gradient(ellipse at center,var(--light) 0 2px,transparent 2.5px) 5px 9px/10px 18px}
+.segment,.overall{position:relative;overflow:hidden;isolation:isolate}
+.segment .score,.overall .score{position:relative;z-index:1;padding:2px 3px;line-height:1;border-radius:4px;white-space:nowrap}
+.segment.assigned .score,.overall.assigned .score{background:#101820d9}
+.segment .layer-tag,.overall .layer-tag{position:absolute;bottom:2px;right:3px;z-index:2;min-width:16px;text-align:center;padding:1px 3px;background:#f8fafc;color:#172131;font-size:11px;line-height:1.15;font-weight:800;border-radius:3px}
+.overall .layer-tag.mixed{font-size:9px}
+.segment.manual:after{content:"";position:absolute;inset:1px;border:1.5px solid #e1e9fa;border-radius:4px;z-index:2;pointer-events:none}
+.segment .manual-dot{position:absolute;right:3px;top:3px;font-size:8px;color:#fff;z-index:2}
+.segment{font-variant-numeric:tabular-nums}
+.layer-controls{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.layer-controls .muted,#mode{font-size:12px}
+#layerStatus{min-width:0;flex:1}
+#eraseLayer.active{outline:2px solid #eaf0f7}
+#undoLayer:disabled,#undoClear:disabled{opacity:.42;cursor:default}
+#setup summary{font-weight:650;color:#d4dfeb;cursor:pointer;font-size:13px;margin:0 0 9px}
+#setup:not([open]) summary{margin:0}
+#setup summary:focus-visible{outline:2px solid var(--focus)}
+#gridWrap{scrollbar-color:#66788e #263444}
+.grid{min-width:var(--grid-min,0px)}
+.lanehead{white-space:nowrap}
+#status{overflow-wrap:anywhere}
+#recordNote{margin:6px 0 1px}
+.map-hint{margin:5px 0 0;font-size:12px;color:#b8c5d5}
+@media(max-width:780px){.layer-toolbar{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:950px) and (orientation:landscape){
+body{padding:5px}main{max-width:none}header,.panel{padding:7px;margin-bottom:6px;border-radius:9px}
+header h1{font-size:16px}header small{font-size:11px}header button{font-size:12px;padding:6px 8px}
+h2,#mapTitle{font-size:15px}.panel-heading{margin-bottom:4px}
+.layer-toolbar{grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;margin:4px 0}
+.layer-select{min-height:40px;padding:4px 1px;font-size:13px}.layer-select small{font-size:9px}
+.layer-controls button,.mode-tabs button{font-size:12px;padding:6px 8px;min-height:30px}
+#recordNote,.map-hint{font-size:10px;margin:3px 0}
+#layerStatus{font-size:11px}.sections,.overall{height:44px}
+.segment .layer-tag,.overall .layer-tag{font-size:10px;right:2px;bottom:2px}
+.segment .score,.overall .score{font-size:13px}
+}
+@media(max-width:430px) and (orientation:portrait){body{padding:7px}.layer-toolbar{gap:4px}.layer-select{min-height:42px}.segment .layer-tag{font-size:10px}.panel-heading{gap:4px}.mode-tabs button{min-width:70px;font-size:13px}.segment .score{font-size:12px}}
+
+</style></head><body><main>
+<header>
+ <div><h1>🎙️ Live Take Map</h1><small>Manual Logic Pro companion · V1.5 preview</small></div>
+ <div class="toolbar"><button id="new">New map</button><button id="export">Export JSON</button><button id="import">Import JSON</button><input type="file" id="files" accept="application/json,.json"></div>
+</header>
+<section class="panel">
+ <details id="setup" open><summary>Recording setup</summary>
+  <div class="controls">
+   <label style="flex:2;min-width:160px">Recording title<input id="title" type="text" placeholder="Pre Chorus BV1"></label>
+   <label>Bars<input id="bars" type="number" min="1" max="64"></label>
+   <label>Takes<input id="takes" type="number" min="1" max="50"></label>
+   <label>Sections<input id="count" type="number" min="1" max="32"></label>
+   <button id="add" class="primary">+ Next take</button>
+  </div>
+  <p class="note">Drag blue markers on the ruler to align sections with phrases.</p>
+ </details>
+</section>
+<section class="panel" id="mapPanel">
+ <div class="panel-heading">
+  <h2 id="mapTitle">Take ratings</h2>
+  <div class="mode-tabs"><button id="ratingsMode" aria-pressed="true">Ratings</button><button id="layerMode" aria-pressed="false">Layers A–L</button><button id="quickAdd" class="primary" aria-label="Add next take">+ Take</button></div>
+ </div>
+ <div id="ratingTools">
+  <div class="toolbar"><strong>Rating brush</strong><button class="rating" data-brush="1">1</button><button class="rating" data-brush="2">2</button><button class="rating" data-brush="3">3</button><button id="cycle">Cycle mode</button><span id="mode" class="muted"></span></div>
+  <p id="recordNote" class="note">Tap a score, then a cell. In cycle mode, repeat taps. Overall ratings fill inherited sections; manual ratings stay protected.</p>
+ </div>
+ <div id="layerTools" class="hidden">
+  <div id="layerPicker" class="layer-toolbar" aria-label="Vocal layers"></div>
+  <div class="layer-controls">
+   <button id="nextLayer">Next layer</button><button id="eraseLayer" aria-pressed="false">Reset pattern</button>
+   <button id="undoLayer" disabled>Undo assignment</button>
+   <span id="layerStatus" class="muted" aria-live="polite"></span>
+  </div>
+  <p class="map-hint">Tap a section or its overall cell to assign the whole take. One performance per section, per layer. Counts show completed sections.</p>
+ </div>
+ <div id="gridWrap" class="gridWrap"><div id="grid" class="grid">
+  <div class="lane"><div class="lanehead">Take</div><div class="lanehead">Overall</div><div id="ruler" class="ruler"></div></div>
+  <div id="lanes"></div>
+ </div></div>
+</section>
+<section class="panel">
+ <div class="footer"><span class="status" id="status" role="status">Saved locally in this browser</span><div class="toolbar">
+  <label for="clearTarget" class="sr-label">Clear ratings for</label><select id="clearTarget" aria-label="Clear ratings for"></select>
+  <button id="clear">Clear ratings</button><button id="undoClear" disabled>Undo clear</button><button id="resetBounds">Equal boundaries</button>
+ </div></div>
+ <p class="note"><b>Colour / number:</b> 1 weak · 2 usable · 3 strong. Inner border / dot = manual rating. <b>Letter / texture:</b> vocal layer; Reset removes only the assignment. Export JSON to retain ratings, sections and layer selections. No automatic Logic Pro integration.</p>
+</section></main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const letters='ABCDEFGHIJKL'.split('');
+// A separate storage key protects V1.4. On first run, read its saved map as a copy if available.
+const key='live-take-map-v1-5-preview', legacyKey='live-take-map-v1';
+const blank=()=>({version:'1.5',title:'Pre Chorus BV1',bars:8,takes:4,count:4,bounds:[0,2,4,6,8],overall:{},manual:{},assignments:{},brush:0,mode:'rating',layer:'A'});
+let previousRatings=null,previousAssignments=null,state;
+try{state={...blank(),...JSON.parse(localStorage.getItem(key)||localStorage.getItem(legacyKey)||'{}')}}catch{state=blank()}
+const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,Math.round(Number(v)||a)));
+const equal=(n,b)=>Array.from({length:n+1},(_,i)=>b*i/n);
+const cellKey=(t,s)=>t+':'+s;
+function safeObject(v){return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}
+function normalize(){
+ state.version='1.5';state.title=typeof state.title==='string'?state.title:'Untitled recording';
+ state.bars=clamp(state.bars,1,64);state.takes=clamp(state.takes,1,50);state.count=clamp(state.count,1,32);
+ if(!Array.isArray(state.bounds)||state.bounds.length!==state.count+1||state.bounds.some(v=>!Number.isFinite(Number(v))))state.bounds=equal(state.count,state.bars);
+ state.bounds=state.bounds.map(Number);state.bounds[0]=0;state.bounds[state.count]=state.bars;
+ if(state.bounds.some((v,i)=>i>0&&v<=state.bounds[i-1]))state.bounds=equal(state.count,state.bars);
+ state.overall=safeObject(state.overall);state.manual=safeObject(state.manual);state.assignments=safeObject(state.assignments);
+ // Normalize ratings and assignments; do not retain invalid or hidden cell references.
+ const all={},manual={},assignments={},occupied=new Set();
+ for(let t=1;t<=state.takes;t++){
+  if(own(state.overall,t)&&[0,1,2,3].includes(+state.overall[t]))all[t]=+state.overall[t];
+  for(let s=1;s<=state.count;s++){
+   const k=cellKey(t,s),a=state.assignments[k];
+   if(own(state.manual,k)&&[0,1,2,3].includes(+state.manual[k]))manual[k]=+state.manual[k];
+   if(letters.includes(a)&&!occupied.has(a+':'+s)){assignments[k]=a;occupied.add(a+':'+s)}
+  }
+ }
+ state.overall=all;state.manual=manual;state.assignments=assignments;
+ state.brush=[0,1,2,3].includes(state.brush)?state.brush:0;
+ state.mode=state.mode==='layer'?'layer':'rating';
+ state.layer=letters.includes(state.layer)||state.layer==='reset'?state.layer:'A';
+}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(state));$('status').textContent='Saved locally · '+new Date().toLocaleTimeString()}
+ catch{$('status').textContent='Local save unavailable — export a backup'}
+}
+function value(t,s){return own(state.manual,cellKey(t,s))?state.manual[cellKey(t,s)]:(state.overall[t]||0)}
+function assignment(t,s){return state.assignments[cellKey(t,s)]||''}
+function wholeAssignment(t){
+ const list=Array.from({length:state.count},(_,i)=>assignment(t,i+1));
+ return list.every(v=>v===list[0])?list[0]:(list.some(Boolean)?'mixed':'');
+}
+function scoreClass(v){return v?'r'+v:''}
+function pattern(letter){const overlay=document.createElement('span');overlay.className='pattern';overlay.dataset.pattern=letter;overlay.setAttribute('aria-hidden','true');return overlay}
+function applyLayer(t,s){
+ const before={...state.assignments}, selected=state.layer;
+ let replaced=0, moved=0, changed=0;
+ const columns=s?[s]:Array.from({length:state.count},(_,i)=>i+1);
+ for(const col of columns){
+  const k=cellKey(t,col), old=state.assignments[k];
+  if(selected==='reset'){
+   if(old){delete state.assignments[k];changed++}
+   continue;
+  }
+  if(old===selected)continue;
+  if(old)moved++;
+  // Replacing an assigned performance is mandatory: a given layer may use only one take for this section.
+  for(let other=1;other<=state.takes;other++){
+   const otherKey=cellKey(other,col);
+   if(other!==t&&state.assignments[otherKey]===selected){delete state.assignments[otherKey];replaced++}
+  }
+  state.assignments[k]=selected;changed++;
+ }
+ if(!changed){$('status').textContent=selected==='reset'?'No assignments to remove':'Already assigned to '+selected;return}
+ previousAssignments=before;
+ save();render();
+ let message=selected==='reset'?'Removed '+changed+' assignment'+(changed===1?'':'s'):'Assigned '+selected+' · '+(s?'Take '+t+', section '+s:'Take '+t+' · '+changed+' section'+(changed===1?'':'s'));
+ if(replaced)message+=' · '+replaced+' prior '+selected+' selection'+(replaced===1?'':'s')+' replaced';
+ if(moved)message+=' · '+moved+' other layer assignment'+(moved===1?'':'s')+' moved';
+ $('status').textContent=message+' · Undo available';
+}
+function cell(t,s,v,manual){
+ const b=document.createElement('button');const a=s?assignment(t,s):wholeAssignment(t);
+ b.className=(s?'segment':'overall')+' '+scoreClass(v)+(manual?' manual':'')+(a?' assigned':'');
+ b.dataset.take=t;b.dataset.section=s;if(a)b.dataset.layer=a;
+ if(letters.includes(a))b.append(pattern(a));
+ const score=document.createElement('span');score.className='score';score.textContent=v||'·';b.append(score);
+ if(manual){const dot=document.createElement('span');dot.className='manual-dot';dot.textContent='•';dot.setAttribute('aria-hidden','true');b.append(dot)}
+ if(a){
+  const tag=document.createElement('span');tag.className='layer-tag'+(a==='mixed'?' mixed':'');tag.textContent=a==='mixed'?'Mix':a;b.append(tag);
+ }
+ b.title=(s?('Take '+t+', section '+s+': '+(v||'unrated')+(manual?' (manual)':' (inherited)')+' · bars '+formatBar(state.bounds[s-1])+'–'+formatBar(state.bounds[s])):('Take '+t+', overall '+(v||'unrated')))+(a?' · '+(a==='mixed'?'mixed layer assignments':'layer '+a):'');
+ b.setAttribute('aria-label',b.title);
+ b.onclick=()=>{
+  if(state.mode==='layer'){applyLayer(t,s);return}
+  const next=state.brush||((v+1)%4);
+  if(s)state.manual[cellKey(t,s)]=next;else state.overall[t]=next;
+  // A new rating change makes an old whole-rating undo stale.
+  previousRatings=null;save();render();
+ };
+ return b;
+}
+function formatBar(n){return Number(n.toFixed(2))}
+function switchMode(mode,letter){state.mode=mode;if(letter)state.layer=letter;save();render()}
+function render(){
+ normalize();
+ $('title').value=state.title;$('bars').value=state.bars;$('takes').value=state.takes;$('count').value=state.count;
+ $('mapTitle').textContent=state.title||'Untitled recording';
+ const inLayers=state.mode==='layer';
+ $('ratingsMode').setAttribute('aria-pressed',String(!inLayers));$('layerMode').setAttribute('aria-pressed',String(inLayers));
+ $('ratingTools').classList.toggle('hidden',inLayers);$('layerTools').classList.toggle('hidden',!inLayers);
+ $('mode').textContent=state.brush?'Apply '+state.brush:'Cycle mode';
+ document.querySelectorAll('[data-brush]').forEach(b=>{b.className='rating '+scoreClass(+b.dataset.brush)+(state.brush===+b.dataset.brush?' active':'');b.setAttribute('aria-pressed',String(state.brush===+b.dataset.brush))});
+ $('cycle').className=state.brush===0?'active':'';$('cycle').setAttribute('aria-pressed',String(state.brush===0));
+ const counts=Object.fromEntries(letters.map(l=>[l,0]));Object.values(state.assignments).forEach(l=>{if(own(counts,l))counts[l]++});
+ const picker=$('layerPicker');picker.replaceChildren();
+ for(const l of letters){
+  const b=document.createElement('button');b.className='layer-select'+(counts[l]===state.count?' complete':'');b.dataset.pickLayer=l;
+  b.setAttribute('aria-pressed',String(state.layer===l&&inLayers));b.setAttribute('aria-label','Layer '+l+', '+counts[l]+' of '+state.count+' sections assigned');
+  b.append(pattern(l));const name=document.createElement('strong');name.textContent=l;
+  const progress=document.createElement('small');progress.textContent=counts[l]+'/'+state.count;b.append(name,progress);b.onclick=()=>switchMode('layer',l);picker.append(b);
+ }
+ $('eraseLayer').classList.toggle('active',state.layer==='reset');$('eraseLayer').setAttribute('aria-pressed',String(state.layer==='reset'));
+ $('layerStatus').textContent=state.layer==='reset'?'Reset active · tap to remove pattern only':'Layer '+state.layer+' · '+counts[state.layer]+'/'+state.count+' sections'+(counts[state.layer]===state.count?' complete':' selected');
+ $('undoLayer').disabled=!previousAssignments;$('undoClear').disabled=!previousRatings;
+ const target=$('clearTarget'),chosen=target.value||'all';target.replaceChildren();
+ for(let t=0;t<=state.takes;t++){const o=document.createElement('option');o.value=t?String(t):'all';o.textContent=t?'Take '+t:'All takes';target.append(o)}
+ target.value=chosen==='all'||(+chosen>=1&&+chosen<=state.takes)?chosen:'all';
+ // Keep narrow cells tappable via horizontal scrolling rather than crushing the timeline.
+ const minFraction=Math.min(...state.bounds.slice(1).map((v,i)=>(v-state.bounds[i])/state.bars));
+ const minWidth=Math.ceil(1/Math.max(minFraction,0.001)*35)+140;
+ $('grid').style.setProperty('--grid-min',Math.min(12000,minWidth)+'px');
+ const ruler=$('ruler');ruler.replaceChildren();
+ for(let i=1;i<=state.bars;i++){const el=document.createElement('div');el.className='bar';el.textContent=i;ruler.append(el)}
+ for(let i=1;i<state.count;i++){
+  const handle=document.createElement('div');handle.className='boundary';handle.style.left=(state.bounds[i]/state.bars*100)+'%';handle.title='Drag boundary '+i+' (bar '+formatBar(state.bounds[i])+')';
+  handle.onpointerdown=e=>{
+   e.preventDefault();handle.setPointerCapture(e.pointerId);
+   const move=ev=>{
+    const rect=ruler.getBoundingClientRect(),raw=(ev.clientX-rect.left)/rect.width*state.bars;
+    const minGap=Math.min(0.25,(state.bounds[i+1]-state.bounds[i-1])/3),step=state.count>state.bars?0.25:1;
+    const snapped=Math.round(raw/step)*step;
+    state.bounds[i]=Math.max(state.bounds[i-1]+minGap,Math.min(state.bounds[i+1]-minGap,snapped));
+    handle.style.left=(state.bounds[i]/state.bars*100)+'%';handle.title='Boundary '+i+' (bar '+formatBar(state.bounds[i])+')';
+   };
+   const end=()=>{handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',end);handle.removeEventListener('pointercancel',end);save();render()};
+   handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',end);handle.addEventListener('pointercancel',end);
+  };
+  ruler.append(handle);
+ }
+ const lanes=$('lanes');lanes.replaceChildren();
+ for(let t=1;t<=state.takes;t++){
+  const row=document.createElement('div');row.className='lane';const head=document.createElement('div');head.className='lanehead';head.textContent='Take '+t;row.append(head,cell(t,0,state.overall[t]||0,false));
+  const sections=document.createElement('div');sections.className='sections';
+  for(let s=1;s<=state.count;s++){
+   const b=cell(t,s,value(t,s),own(state.manual,cellKey(t,s)));
+   b.style.flex='0 0 '+((state.bounds[s]-state.bounds[s-1])/state.bars*100)+'%';sections.append(b);
+  }
+  row.append(sections);lanes.append(row);
+ }
+}
+function update(k,v){
+ const next=clamp(v,1,k==='bars'?64:k==='takes'?50:32);
+ if(next===state[k]){$(k).value=state[k];return}
+ // Changing structure affects timeline interpretation; never discard populated rows/sections silently.
+ const hasRemoved=k==='takes'&&next<state.takes&&(Object.keys(state.overall).some(t=>+t>next)||Object.keys(state.manual).concat(Object.keys(state.assignments)).some(x=>+x.split(':')[0]>next));
+ const hasChangedSections=k==='count'&&(Object.keys(state.manual).length||Object.keys(state.assignments).length);
+ const hasChangedBars=k==='bars'&&(Object.keys(state.manual).length||Object.keys(state.assignments).length);
+ if((hasRemoved||hasChangedSections||hasChangedBars)&&!confirm(k==='takes'?'Remove these takes and their ratings/assignments? Export a backup first if needed.':'Change the timeline? Existing ratings and assignments remain attached to section numbers; removed sections will be discarded. Export first if needed.')){$(k).value=state[k];return}
+ state[k]=next;if(k==='bars'||k==='count')state.bounds=equal(state.count,state.bars);
+ previousRatings=null;previousAssignments=null;normalize();save();render();
+}
+$('title').oninput=e=>{state.title=e.target.value;save();$('mapTitle').textContent=state.title||'Untitled recording'};
+for(const id of ['bars','takes','count'])$(id).onchange=e=>update(id,e.target.value);
+$('add').onclick=$('quickAdd').onclick=()=>update('takes',Math.min(50,state.takes+1));
+document.querySelectorAll('[data-brush]').forEach(b=>b.onclick=()=>{const n=+b.dataset.brush;state.brush=state.brush===n?0:n;switchMode('rating')});
+$('cycle').onclick=()=>{state.brush=0;switchMode('rating')};
+$('ratingsMode').onclick=()=>switchMode('rating');$('layerMode').onclick=()=>switchMode('layer');
+$('nextLayer').onclick=()=>switchMode('layer',state.layer==='reset'?'A':state.layer==='L'?'reset':letters[letters.indexOf(state.layer)+1]);
+$('eraseLayer').onclick=()=>switchMode('layer','reset');
+$('undoLayer').onclick=()=>{if(!previousAssignments)return;state.assignments=previousAssignments;previousAssignments=null;save();render();$('status').textContent='Assignment change undone'};
+$('clear').onclick=()=>{
+ const target=$('clearTarget').value;previousRatings={overall:{...state.overall},manual:{...state.manual}};
+ if(target==='all'){state.overall={};state.manual={}}else{delete state.overall[target];for(const k of Object.keys(state.manual))if(k.startsWith(target+':'))delete state.manual[k]}
+ save();render();$('status').textContent=(target==='all'?'All ratings':'Take '+target+' ratings')+' cleared · assignments unchanged · Undo available';
+};
+$('undoClear').onclick=()=>{if(!previousRatings)return;state.overall=previousRatings.overall;state.manual=previousRatings.manual;previousRatings=null;save();render();$('status').textContent='Rating clear undone'};
+$('resetBounds').onclick=()=>{if(Object.keys(state.assignments).length&&!confirm('Reset section boundaries? Assignments stay attached to their section numbers.'))return;state.bounds=equal(state.count,state.bars);save();render()};
+$('new').onclick=()=>{if(confirm('Create a new map? Export the current one first if you want to keep it.')){state=blank();previousRatings=null;previousAssignments=null;save();render()}};
+$('export').onclick=()=>{
+ const blob=new Blob([JSON.stringify(state,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=(state.title||'take-map').replace(/[^a-z0-9-_]+/gi,'_')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('import').onclick=()=>$('files').click();
+$('files').onchange=async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const parsed=JSON.parse(await f.text());
+  if(!parsed||typeof parsed!=='object'||Array.isArray(parsed)||!Number.isFinite(+parsed.bars)||!Number.isFinite(+parsed.takes)||!Number.isFinite(+parsed.count))throw Error('Invalid map');
+  if((Object.keys(state.overall).length||Object.keys(state.manual).length||Object.keys(state.assignments).length)&&!confirm('Replace the current map with this import? Export first if you want to keep it.'))return;
+  state={...blank(),...parsed};previousRatings=null;previousAssignments=null;normalize();save();render();$('status').textContent='Map imported';
+ }catch(err){alert('Could not import map: '+err.message)}finally{e.target.value=''}
+};
+normalize();render();save();
+})();
+</script></body></html>
